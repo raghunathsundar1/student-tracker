@@ -1,0 +1,572 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8"/>
+<meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+<title>Class List Tracker</title>
+<link href="https://fonts.googleapis.com/css2?family=DM+Mono:wght@400;500&family=DM+Sans:wght@300;400;500;600&display=swap" rel="stylesheet"/>
+<style>
+  :root {
+    --bg: #0f0f11;
+    --surface: #1a1a1f;
+    --surface2: #222228;
+    --border: #2e2e38;
+    --accent: #7c6bff;
+    --accent-soft: rgba(124,107,255,0.12);
+    --danger: #ff5e5e;
+    --danger-soft: rgba(255,94,94,0.1);
+    --success: #4ade80;
+    --success-soft: rgba(74,222,128,0.1);
+    --warn: #fbbf24;
+    --warn-soft: rgba(251,191,36,0.1);
+    --text: #e8e8f0;
+    --text2: #888896;
+    --text3: #555562;
+    --radius: 10px;
+    --font: 'DM Sans', sans-serif;
+    --mono: 'DM Mono', monospace;
+  }
+
+  *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+  body { background: var(--bg); color: var(--text); font-family: var(--font); min-height: 100vh; line-height: 1.6; }
+  .app { max-width: 920px; margin: 0 auto; padding: 2rem 1.5rem 4rem; }
+
+  .header { margin-bottom: 2rem; border-bottom: 1px solid var(--border); padding-bottom: 1.25rem; }
+  .header-top { display: flex; align-items: center; gap: 12px; margin-bottom: 4px; }
+  .logo { width: 36px; height: 36px; background: var(--accent); border-radius: 8px; display: flex; align-items: center; justify-content: center; font-size: 18px; }
+  h1 { font-size: 22px; font-weight: 600; letter-spacing: -0.3px; }
+  .subtitle { font-size: 14px; color: var(--text2); }
+
+  .hint-box {
+    background: var(--accent-soft);
+    border: 1px solid rgba(124,107,255,0.25);
+    border-radius: 8px;
+    padding: 10px 14px;
+    font-size: 12px;
+    color: var(--text2);
+    margin-bottom: 1.25rem;
+    line-height: 1.8;
+  }
+  .hint-box strong { color: var(--accent); font-weight: 500; }
+
+  .steps { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; margin-bottom: 2rem; }
+  @media(max-width: 600px) { .steps { grid-template-columns: 1fr; } }
+
+  .step-card { background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius); padding: 1.25rem; position: relative; transition: border-color 0.2s; }
+  .step-card.active { border-color: var(--accent); }
+  .step-card.done { border-color: var(--success); }
+
+  .step-num { font-size: 11px; font-weight: 500; font-family: var(--mono); color: var(--text3); letter-spacing: 0.1em; text-transform: uppercase; margin-bottom: 6px; }
+  .step-card.active .step-num { color: var(--accent); }
+  .step-card.done .step-num { color: var(--success); }
+  .step-label { font-size: 14px; font-weight: 500; margin-bottom: 4px; }
+  .step-hint { font-size: 11px; color: var(--text3); margin-bottom: 10px; font-family: var(--mono); }
+
+  textarea { width: 100%; background: var(--surface2); border: 1px solid var(--border); border-radius: 8px; color: var(--text); font-family: var(--mono); font-size: 12px; line-height: 1.7; padding: 10px 12px; resize: vertical; min-height: 130px; outline: none; transition: border-color 0.2s; }
+  textarea:focus { border-color: var(--accent); }
+  textarea::placeholder { color: var(--text3); }
+
+  .btn { margin-top: 10px; width: 100%; padding: 9px 16px; border-radius: 8px; border: none; font-family: var(--font); font-size: 13px; font-weight: 500; cursor: pointer; transition: opacity 0.15s, transform 0.1s; }
+  .btn:active { transform: scale(0.98); }
+  .btn-primary { background: var(--accent); color: #fff; }
+  .btn-primary:hover { opacity: 0.88; }
+  .btn-outline { background: transparent; color: var(--accent); border: 1px solid var(--accent); }
+  .btn-outline:hover { background: var(--accent-soft); }
+
+  .stats { display: flex; gap: 10px; margin-bottom: 1.5rem; flex-wrap: wrap; }
+  .stat-pill { background: var(--surface); border: 1px solid var(--border); border-radius: 999px; padding: 6px 16px; font-size: 13px; display: flex; align-items: center; gap: 8px; }
+  .stat-pill .num { font-weight: 600; font-family: var(--mono); }
+  .stat-pill.danger { background: var(--danger-soft); border-color: rgba(255,94,94,0.25); }
+  .stat-pill.success { background: var(--success-soft); border-color: rgba(74,222,128,0.25); }
+  .stat-pill.warn { background: var(--warn-soft); border-color: rgba(251,191,36,0.15); }
+  .stat-pill.danger .num { color: var(--danger); }
+  .stat-pill.success .num { color: var(--success); }
+  .stat-pill.warn .num { color: var(--warn); }
+
+  .tabs { display: flex; gap: 4px; margin-bottom: 1rem; background: var(--surface); border-radius: 10px; padding: 4px; width: fit-content; }
+  .tab { padding: 7px 18px; border-radius: 7px; font-size: 13px; font-weight: 500; cursor: pointer; border: none; background: transparent; color: var(--text2); transition: all 0.15s; }
+  .tab.active { background: var(--surface2); color: var(--text); }
+
+  .search-row { display: flex; gap: 10px; margin-bottom: 1rem; align-items: center; }
+  .search-wrap { position: relative; flex: 1; }
+  .search-wrap input { width: 100%; background: var(--surface); border: 1px solid var(--border); border-radius: 8px; color: var(--text); font-family: var(--font); font-size: 14px; padding: 9px 14px 9px 38px; outline: none; transition: border-color 0.2s; }
+  .search-wrap input:focus { border-color: var(--accent); }
+  .search-wrap input::placeholder { color: var(--text3); }
+  .search-icon { position: absolute; left: 12px; top: 50%; transform: translateY(-50%); color: var(--text3); font-size: 15px; pointer-events: none; }
+
+  .name-list { display: flex; flex-direction: column; gap: 4px; }
+  .name-row { display: flex; align-items: center; gap: 10px; padding: 10px 14px; border-radius: 8px; border: 1px solid transparent; transition: background 0.15s; animation: slideIn 0.12s ease; }
+  @keyframes slideIn { from { opacity: 0; transform: translateY(4px); } to { opacity: 1; transform: none; } }
+  .name-row.not-filled { background: var(--danger-soft); border-color: rgba(255,94,94,0.15); }
+  .name-row.filled { background: var(--success-soft); border-color: rgba(74,222,128,0.1); }
+  .name-row.dup { background: var(--warn-soft); border-color: rgba(251,191,36,0.15); }
+
+  .row-num { font-family: var(--mono); font-size: 11px; color: var(--text3); min-width: 26px; }
+  .row-regno { font-family: var(--mono); font-size: 11px; color: var(--text3); min-width: 84px; }
+  .name-row.filled .row-regno { color: rgba(74,222,128,0.6); }
+  .name-row.dup .row-regno { color: rgba(251,191,36,0.6); }
+  .row-name { font-size: 14px; flex: 1; }
+  .name-row.not-filled .row-name { color: var(--text); }
+  .name-row.filled .row-name { color: var(--success); }
+  .name-row.dup .row-name { color: var(--warn); }
+
+  .matched-by { font-size: 10px; font-family: var(--mono); color: var(--text3); padding: 2px 6px; border-radius: 3px; background: rgba(124,107,255,0.1); color: var(--accent); }
+
+  .tag { font-size: 11px; font-family: var(--mono); padding: 2px 8px; border-radius: 4px; font-weight: 500; }
+  .tag.not { background: rgba(255,94,94,0.2); color: var(--danger); }
+  .tag.ok { background: rgba(74,222,128,0.2); color: var(--success); }
+  .tag.dup { background: rgba(251,191,36,0.2); color: var(--warn); }
+
+  .empty { text-align: center; padding: 3rem 1rem; color: var(--text3); font-size: 14px; }
+  .empty-icon { font-size: 32px; margin-bottom: 8px; }
+
+  .step-status { position: absolute; top: 1rem; right: 1rem; font-size: 11px; font-family: var(--mono); padding: 2px 8px; border-radius: 4px; }
+  .step-status.done-badge { background: rgba(74,222,128,0.15); color: var(--success); }
+
+  .copy-btn { background: var(--surface2); border: 1px solid var(--border); border-radius: 6px; color: var(--text2); font-size: 12px; padding: 5px 12px; cursor: pointer; font-family: var(--font); transition: all 0.15s; }
+  .copy-btn:hover { color: var(--text); border-color: var(--accent); }
+
+  .results-header { display: flex; align-items: center; justify-content: space-between; margin-bottom: 10px; }
+  .results-label { font-size: 13px; color: var(--text2); }
+
+  .divider { width: 1px; height: 14px; background: var(--border); }
+</style>
+</head>
+<body>
+<div class="app">
+
+  <div class="header">
+    <div class="header-top">
+      <div class="logo">📋</div>
+      <h1>Class List Tracker</h1>
+    </div>
+    <p class="subtitle">Match by name or register number — case-insensitive, works either way.</p>
+  </div>
+
+  <div class="hint-box">
+    <strong>Step 1 formats accepted:</strong> Name only &nbsp;·&nbsp; <code>RegNo | Name</code> &nbsp;·&nbsp; <code>Name | RegNo</code><br>
+    <strong>Step 2 formats accepted:</strong> Paste names, reg numbers, or a mix — the app matches against both automatically.
+  </div>
+
+  <div class="steps">
+    <!-- Step 1 -->
+    <div class="step-card" id="card1">
+      <div class="step-num">Step 01</div>
+      <div class="step-label">Full Class List</div>
+      <div class="step-hint">one entry per line</div>
+      <span class="step-status" id="status1" style="display:none"></span>
+      <textarea id="fullList" placeholder="Name only:&#10;Naveen Kumar G&#10;Ramkumar M&#10;&#10;Or with reg number:&#10;24AM0001 | Naveen Kumar G&#10;24AM0002 | Ramkumar M&#10;..."></textarea>
+      <button class="btn btn-primary" onclick="loadFullList()">Load Class List</button>
+    </div>
+
+    <!-- Step 2 -->
+    <div class="step-card" id="card2">
+      <div class="step-num">Step 02</div>
+      <div class="step-label">Filled Submissions</div>
+      <div class="step-hint">names, reg numbers, or mix</div>
+      <span class="step-status" id="status2" style="display:none"></span>
+      <textarea id="filledList" placeholder="Paste any combination:&#10;Naveen Kumar G&#10;24AM0002&#10;PRANATHEESH S&#10;24am0084&#10;..."></textarea>
+      <button class="btn btn-outline" onclick="checkFilled()">Check Who's Missing</button>
+    </div>
+  </div>
+
+  <!-- Results -->
+  <div id="results" style="display:none">
+    <div class="stats" id="statsRow"></div>
+
+    <div class="tabs">
+      <button class="tab active" onclick="switchTab('missing')" id="tab-missing">Not Filled</button>
+      <button class="tab" onclick="switchTab('filled')" id="tab-filled">Filled</button>
+      <button class="tab" onclick="switchTab('all')" id="tab-all">All Students</button>
+    </div>
+
+    <div class="search-row">
+      <div class="search-wrap">
+        <span class="search-icon">🔍</span>
+        <input type="text" id="searchInput" placeholder="Search by name or reg number..." oninput="renderList()"/>
+      </div>
+      <button class="copy-btn" onclick="copyVisible()">Copy list</button>
+    </div>
+
+    <div class="results-header">
+      <span class="results-label" id="resultsLabel"></span>
+    </div>
+
+    <div class="name-list" id="nameList"></div>
+  </div>
+
+</div>
+
+<script>
+// Each student: { raw, name, regno, normName, normRegno }
+let fullStudents = [];
+// Keys that were filled: set of normalized names + normalized regnos
+let filledKeys = new Set();
+// Map from filled key -> what they typed (for "matched by" label)
+let filledKeyType = new Map(); // key -> 'name' | 'regno'
+// Duplicates among filled submissions
+let duplicateKeys = new Set();
+// Which student indices are filled/dup
+let studentStatus = []; // 'filled' | 'dup' | 'not'
+let studentMatchedBy = []; // 'name' | 'regno' | ''
+let currentTab = 'missing';
+
+function norm(str) {
+  return (str || '').trim().toLowerCase().replace(/\s+/g, ' ');
+}
+
+function parseLine(line) {
+  // Detect separator: |, comma+space, or tab
+  let parts = line.split('|').map(s => s.trim());
+  if (parts.length < 2) parts = line.split('\t').map(s => s.trim());
+
+  let name = '', regno = '';
+  if (parts.length >= 2) {
+    // Figure out which part is the reg number (alphanum, short, no spaces typically)
+    const isRegno = s => /^[a-z0-9]{4,12}$/i.test(s.replace(/\s/g,''));
+    if (isRegno(parts[0])) { regno = parts[0]; name = parts.slice(1).join(' '); }
+    else if (isRegno(parts[parts.length-1])) { name = parts.slice(0,-1).join(' '); regno = parts[parts.length-1]; }
+    else { name = parts[0]; regno = parts.slice(1).join(' '); }
+  } else {
+    name = line.trim();
+  }
+  return { name: name.trim(), regno: regno.trim() };
+}
+
+function loadFullList() {
+  const raw = document.getElementById('fullList').value.trim();
+  if (!raw) { alert('Please paste the full class list first.'); return; }
+  const lines = raw.split('\n').map(l => l.trim()).filter(Boolean);
+  if (!lines.length) { alert('No entries found.'); return; }
+
+  fullStudents = lines.map(line => {
+    const { name, regno } = parseLine(line);
+    return { raw: line, name, regno, normName: norm(name), normRegno: norm(regno) };
+  });
+
+  const card = document.getElementById('card1');
+  card.classList.add('done');
+  const st = document.getElementById('status1');
+  const hasRegno = fullStudents.some(s => s.regno);
+  st.textContent = fullStudents.length + ' students' + (hasRegno ? ' · with reg nos' : '');
+  st.className = 'step-status done-badge';
+  st.style.display = '';
+  document.getElementById('card2').classList.add('active');
+  document.getElementById('filledList').focus();
+}
+
+function checkFilled() {
+  if (!fullStudents.length) { alert('Please load the full class list first (Step 1).'); return; }
+  const raw = document.getElementById('filledList').value.trim();
+  if (!raw) { alert('Please paste the filled submissions list.'); return; }
+
+  const lines = raw.split('\n').map(l => l.trim()).filter(Boolean);
+
+  // Detect duplicates
+  const seen = new Map();
+  lines.forEach(line => {
+    const k = norm(line);
+    seen.set(k, (seen.get(k) || 0) + 1);
+  });
+  duplicateKeys = new Set();
+  seen.forEach((count, k) => { if (count > 1) duplicateKeys.add(k); });
+
+  // Build filled keys set — each entry could be a name or a regno
+  filledKeys = new Set();
+  filledKeyType = new Map();
+  lines.forEach(line => {
+    const { name, regno } = parseLine(line);
+    // If the whole line looks like a regno (short, no spaces, alphanumeric)
+    const trimmed = line.trim();
+    const looksLikeRegno = /^[a-z0-9]{4,12}$/i.test(trimmed.replace(/\s/g,'')) && trimmed.split(' ').length <= 2;
+
+    if (regno) {
+      filledKeys.add(norm(regno));
+      filledKeyType.set(norm(regno), 'regno');
+    }
+    if (name) {
+      filledKeys.add(norm(name));
+      filledKeyType.set(norm(name), 'name');
+    }
+    // Also add the whole raw line as a fallback
+    filledKeys.add(norm(trimmed));
+    if (!filledKeyType.has(norm(trimmed))) {
+      filledKeyType.set(norm(trimmed), looksLikeRegno ? 'regno' : 'name');
+    }
+  });
+
+  // Compute status for each student
+  studentStatus = fullStudents.map(s => {
+    const matchedByName = filledKeys.has(s.normName);
+    const matchedByRegno = s.normRegno && filledKeys.has(s.normRegno);
+    const matched = matchedByName || matchedByRegno;
+
+    // Check dup
+    const isDup = (matchedByName && duplicateKeys.has(s.normName)) ||
+                  (matchedByRegno && duplicateKeys.has(s.normRegno));
+
+    return matched ? (isDup ? 'dup' : 'filled') : 'not';
+  });
+
+  studentMatchedBy = fullStudents.map((s, i) => {
+    if (studentStatus[i] === 'not') return '';
+    if (s.normRegno && filledKeys.has(s.normRegno)) return 'regno';
+    return 'name';
+  });
+
+  const card2 = document.getElementById('card2');
+  card2.classList.add('done');
+  const st2 = document.getElementById('status2');
+  const filledCount = studentStatus.filter(s => s !== 'not').length;
+  st2.textContent = filledCount + ' matched';
+  st2.className = 'step-status done-badge';
+  st2.style.display = '';
+
+  document.getElementById('results').style.display = '';
+  renderStats();
+  renderList();
+}
+
+function renderStats() {
+  const total = fullStudents.length;
+  const filledCount = studentStatus.filter(s => s !== 'not').length;
+  const missingCount = studentStatus.filter(s => s === 'not').length;
+  const dupCount = studentStatus.filter(s => s === 'dup').length;
+  const regnoMatchCount = studentMatchedBy.filter(m => m === 'regno').length;
+
+  let html = `
+    <div class="stat-pill"><span class="num">${total}</span> Total</div>
+    <div class="stat-pill success"><span class="num">${filledCount}</span> Filled</div>
+    <div class="stat-pill danger"><span class="num">${missingCount}</span> Not Filled</div>
+  `;
+  if (dupCount > 0) html += `<div class="stat-pill warn"><span class="num">${dupCount}</span> Duplicates</div>`;
+  if (regnoMatchCount > 0) html += `<div class="stat-pill"><span class="num">${regnoMatchCount}</span> Matched by Reg No</div>`;
+  document.getElementById('statsRow').innerHTML = html;
+}
+
+function switchTab(tab) {
+  currentTab = tab;
+  document.querySelectorAll('.tab').forEach(t => t.classList.remove('active'));
+  document.getElementById('tab-' + tab).classList.add('active');
+  document.getElementById('searchInput').value = '';
+  renderList();
+}
+
+function renderList() {
+  const query = norm(document.getElementById('searchInput').value);
+
+  let indices = fullStudents.map((_, i) => i);
+
+  if (currentTab === 'missing') indices = indices.filter(i => studentStatus[i] === 'not');
+  else if (currentTab === 'filled') indices = indices.filter(i => studentStatus[i] !== 'not');
+
+  if (query) {
+    indices = indices.filter(i => {
+      const s = fullStudents[i];
+      return s.normName.includes(query) || (s.normRegno && s.normRegno.includes(query));
+    });
+  }
+
+  const container = document.getElementById('nameList');
+  const label = document.getElementById('resultsLabel');
+  label.textContent = indices.length + ' student' + (indices.length !== 1 ? 's' : '');
+
+  if (!indices.length) {
+    container.innerHTML = `<div class="empty"><div class="empty-icon">🔍</div>No students found.</div>`;
+    return;
+  }
+
+  const hasRegno = fullStudents.some(s => s.regno);
+
+  container.innerHTML = indices.map((i, pos) => {
+    const s = fullStudents[i];
+    const status = studentStatus[i];
+    const matchedBy = studentMatchedBy[i];
+    const cls = status === 'not' ? 'not-filled' : status === 'dup' ? 'dup' : 'filled';
+
+    let tagHtml = '';
+    if (currentTab === 'all') {
+      tagHtml = status === 'not'
+        ? '<span class="tag not">not filled</span>'
+        : status === 'dup'
+          ? '<span class="tag dup">duplicate</span>'
+          : '<span class="tag ok">filled</span>';
+    }
+    const matchBadge = matchedBy === 'regno'
+      ? '<span class="matched-by">by reg no</span>' : '';
+
+    const regnoCell = hasRegno
+      ? `<span class="row-regno">${s.regno || '—'}</span>` : '';
+
+    return `<div class="name-row ${cls}">
+      <span class="row-num">${String(pos+1).padStart(2,'0')}</span>
+      ${regnoCell}
+      <span class="row-name">${s.name || s.raw}</span>
+      ${matchBadge}
+      ${tagHtml}
+    </div>`;
+  }).join('');
+}
+
+function copyVisible() {
+  const query = norm(document.getElementById('searchInput').value);
+  let indices = fullStudents.map((_, i) => i);
+  if (currentTab === 'missing') indices = indices.filter(i => studentStatus[i] === 'not');
+  else if (currentTab === 'filled') indices = indices.filter(i => studentStatus[i] !== 'not');
+  if (query) indices = indices.filter(i => {
+    const s = fullStudents[i];
+    return s.normName.includes(query) || (s.normRegno && s.normRegno.includes(query));
+  });
+
+  const text = indices.map((i, pos) => {
+    const s = fullStudents[i];
+    const label = s.regno ? `${s.regno} | ${s.name}` : (s.name || s.raw);
+    return `${pos+1}. ${label}`;
+  }).join('\n');
+
+  navigator.clipboard.writeText(text).then(() => {
+    const btn = document.querySelector('.copy-btn');
+    btn.textContent = 'Copied!';
+    setTimeout(() => btn.textContent = 'Copy list', 1500);
+  });
+}
+
+// Pre-load class list
+window.onload = () => {
+  const fullList = `A. Muhammed Fuzail
+Aafreen Rihana Sheik
+ABISHEK K
+ABRAAR M
+AJAI KUMAR S
+AJAYTILAK V
+AKASH MG
+AKILESH C
+Amizhthan I
+ANANDH R
+Ananya I
+Anu krina Sridhar
+Arul Aravind
+ARUN K
+Ashwanth Basker
+Atishraj.B
+B Sankaranarayanan
+Vaishnavi B
+Bharath B
+Chayanandini.E
+D DEVANANDU
+Deepak S
+DEVAANAND R P
+Devendran Murugesan
+DHAKSHAN L
+Dharun R
+Dinesh Kumar As
+G B UVANTH RAJA
+G.Samyukth
+GANESH S
+GAURI SUDHARSINI P
+Gayathri.K
+Gokul Das G
+Gokul Sridharan KS
+Haarish Rajan N
+Hari ragav KS
+HARISH A
+Harish M
+HEMALATHA S
+Iniyan MJ
+Jebastin Nivean J
+Jeevan N N
+Jeffryn Adaikalaraj A
+Kanika M
+Kavin kumar S
+KESAV P
+Kevin Joshua D
+Khavya Shree S
+Kousik R
+M Fawz Haaroon
+MG ANANYA
+M.Srishanth Madhu
+M.Tejesh
+MADHUMITHA S
+Mithran A
+MITHUN MITHRAN M
+Mohamed shameel m
+MOHAMED ZUHAIR S
+Mohammed Arsheen M
+Mohammed Sahl Baig
+Mohanarangan T R
+MOHITH V
+MONIKA K
+MRIDULLA S
+NAVEEN KUMAR G
+Nihal Ahmed H
+NIMALAN MANI M
+NIRANJANA SREE G
+NISHITHA G
+P SUGANT KUMAR
+PADMAPRIYA B
+PADMAVAIBHAV SENTHILKUMAR
+PARITCHITH KIRUBAKARAN
+PARTHIBAN S
+PRAGYASREE K
+PRANATHEESH S
+Prassanna.M
+R RAHUL
+RAAJA KATHIR NILAVAN R
+RAGHUNATH S
+RAGUL H
+RAKSHANA P
+Ramkumar M
+Ravindran S
+Revanth Ajoe A
+Rithika D S
+Rohith Andre Nobel
+Roshan S
+S. GOKULA KRISHNAN
+S Jayavarshini
+Saikrishivgar S
+SAI SUNDAR J
+Samretha S
+Sanjana C M
+Sanjana umapathy
+Sanjay.R
+SARATHY P
+SARIKHA K R
+Sarvesh Chandran Alias Vibu R
+SHALINI A
+Sharuni S
+SHEENA P
+Shreyas S
+SITTI JAIVARDHAN
+Sivarjun Aravind
+Srinath Y
+SRINIDHI N
+SUDHAGAR M
+TARUN S
+THIRUMURUGAN A
+THULASIRAM K
+Tushar Mohanty
+VAMSI T U
+Varsha S
+VARSHINI R
+VARUN KUMARAN V
+Venkat Narayanan M
+Vigneshwaran NL
+VIJAYA BAHSKAR K.P
+Vijaya sreeram M
+Vijey abinessh k
+Vimal M
+Vishaal.R
+Vishal N
+YUVANESH V
+Yuvanikha D
+Yuvarrunjitha R S
+GOKUL.D
+Loyola Marshel M
+MS Vinish Kumar`;
+
+  document.getElementById('fullList').value = fullList;
+  loadFullList();
+};
+</script>
+</body>
+</html>
